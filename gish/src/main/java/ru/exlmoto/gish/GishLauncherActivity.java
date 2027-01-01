@@ -76,6 +76,44 @@ public class GishLauncherActivity extends Activity {
         public static String gishDataSavedPath = ""; // Access from JNI
         public static float zoom = 10.0f;            // Access from JNI
         public static boolean borderOff = false;     // Access from JNI
+
+        static Bundle toBundle() {
+            Bundle settings = new Bundle();
+            settings.putInt("touchControls", touchControls);
+            settings.putInt("vibroScale", vibroScale);
+            settings.putBoolean("sound", sound);
+            settings.putBoolean("music", music);
+            settings.putBoolean("showFps", showFps);
+            settings.putBoolean("joyAccel", joyAccel);
+            settings.putBoolean("borderOff", borderOff);
+            settings.putBoolean("fixCache", fixCache);
+            settings.putBoolean("openGles", openGles);
+            settings.putBoolean("lights", lights);
+            settings.putBoolean("shadows", shadows);
+            settings.putBoolean("touchVibration", touchVibration);
+            settings.putBoolean("gameVibration", gameVibration);
+            settings.putString("dataSavedPath", gishDataSavedPath);
+            settings.putFloat("zoom", zoom);
+            return settings;
+        }
+
+        static void fromBundle(Bundle settings) {
+            touchControls = settings.getInt("touchControls");
+            vibroScale = settings.getInt("vibroScale");
+            sound = settings.getBoolean("sound");
+            music = settings.getBoolean("music");
+            showFps = settings.getBoolean("showFps");
+            joyAccel = settings.getBoolean("joyAccel");
+            borderOff = settings.getBoolean("borderOff");
+            fixCache = settings.getBoolean("fixCache");
+            openGles = settings.getBoolean("openGles");
+            lights = settings.getBoolean("lights");
+            shadows = settings.getBoolean("shadows");
+            touchVibration = settings.getBoolean("touchVibration");
+            gameVibration = settings.getBoolean("gameVibration");
+            gishDataSavedPath = settings.getString("dataSavedPath");
+            zoom = settings.getFloat("zoom");
+        }
     }
 
     private boolean firstRun = false;
@@ -268,6 +306,7 @@ public class GishLauncherActivity extends Activity {
                     File readMeFile = new File(GishSettings.gishDataSavedPath + "texture/face.tga");
                     if (readMeFile.exists() && readMeFile.isFile()) {
                         Intent intent = new Intent(gishLauncherActivity, GishActivity.class);
+                        intent.putExtra(GishActivity.EXTRA_GAME_SETTINGS, GishSettings.toBundle());
                         startActivity(intent);
                     } else {
                         showToast(R.string.data_path_wrong, Toast.LENGTH_LONG);
