@@ -36,7 +36,7 @@ LOCAL_SRC_FILES  := OpenAL32/alAuxEffectSlot.c \
                     Alc/backends/null.c        \
                     Alc/backends/opensl.c
 
-LOCAL_CFLAGS     := -O3 -ffast-math -fomit-frame-pointer -DAL_BUILD_LIBRARY -DAL_ALEXT_PROTOTYPES
+LOCAL_CFLAGS     := -O3 -fomit-frame-pointer -DAL_BUILD_LIBRARY -DAL_ALEXT_PROTOTYPES
 LOCAL_LDLIBS     := -lOpenSLES -llog -Wl,-s
 
 include $(BUILD_SHARED_LIBRARY)
