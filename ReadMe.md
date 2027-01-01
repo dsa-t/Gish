@@ -15,11 +15,9 @@ This is my port of the Gish game to Android OS which uses SDL2, OpenAL and Ogg V
 
 [Gish port running on Motorola Photon Q, demonstration on YouTube](https://www.youtube.com/watch?v=GyMU2oV2LI4)
 
-## Download
+## Download and install on Android
 
 You need a copy of the PC game's data files; they are not included in the APK.
-
-You can download APK-package for Android OS from the [releases](https://github.com/EXL/Gish/releases) section.
 
 ### Android version requirements
 
@@ -27,7 +25,19 @@ Requires **Android 5.0 (API 21) or later**. The build targets
 **Android 16 (API 36)** and supports `armeabi-v7a`, `arm64-v8a`, `x86`,
 and `x86_64` architectures. The app has been confirmed working on **Android 17**.
 
-### Import the game files
+### 1. Download the APK
+
+1. Open [Gish Releases](https://github.com/dsa-t/Gish/releases) and download
+   the `.apk` under **Assets**. Do not download **Source code**.
+2. If downloaded on a computer, transfer the APK to your device.
+
+### 2. Install the APK
+
+1. Open the APK from your device's Files app and tap **Install**.
+2. If prompted, allow your Files app or browser to install apps, then retry.
+3. Open **Gish**.
+
+### 3. Import the game files
 
 1. Copy your extracted Gish game folder to your device, such as Downloads.
    For Steam, find it in the game's **Properties → Installed Files → Browse**.
@@ -83,6 +93,64 @@ debugging enabled, run:
 ```sh
 adb install -r gish/build/outputs/apk/debug/gish-debug.apk
 ```
+
+### Publish a GitHub Release
+
+GitHub Actions builds a signed APK when you push a version tag. Without signing
+secrets, it generates a temporary test key for each build. The APK is labeled
+`test-signed` and cannot be upgraded by a build signed with a different key.
+Uninstalling the app removes its app data.
+
+#### Set up a release signing key
+
+For upgradeable releases, use the same signing key for every release. If you
+already have a release keystore, use it instead of creating a new one. Otherwise,
+run this command on your own computer with a JDK installed:
+
+```sh
+keytool -genkeypair -v -keystore gish-release.jks -storetype PKCS12 -alias gish -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Follow the prompts and choose a strong keystore password. Keep the keystore and
+password in a secure backup outside the repository. Never commit or share them.
+
+Encode the keystore so it can be stored as a GitHub Actions secret. On Linux,
+run the following and copy the output:
+
+```sh
+base64 -w 0 gish-release.jks
+```
+
+On Windows, run this in PowerShell to copy it to the clipboard:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\gish-release.jks")) | Set-Clipboard
+```
+
+In the GitHub repository, open **Settings → Secrets and variables → Actions**.
+Choose **New repository secret** and add all four secrets:
+
+- `GISH_RELEASE_KEYSTORE_BASE64`: the encoded keystore
+- `GISH_RELEASE_STORE_PASSWORD`: the keystore password
+- `GISH_RELEASE_KEY_ALIAS`: `gish` (or your existing key's alias)
+- `GISH_RELEASE_KEY_PASSWORD`: the key password (the keystore password for the
+  PKCS12 key created above)
+
+The encoded keystore is sensitive too. Do not paste it into issues, chat, or
+source files. Once the secrets are saved, clear it from your clipboard.
+Existing test-signed installs cannot be upgraded with the new key.
+
+Create and push a version tag, for example:
+
+```sh
+git tag v1.2.1
+git push origin v1.2.1
+```
+
+Actions builds a signed APK named for the tag (for example,
+`gish-v1.2.1.apk`, or `gish-v1.2.1-test-signed.apk` without secrets) and
+attaches it to a draft GitHub Release. Review the draft and publish it when it
+is ready.
 
 ## More information
 
