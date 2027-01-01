@@ -19,8 +19,8 @@ android {
         applicationId "ru.exlmoto.gish"
         minSdk 21
         targetSdk 36
-        versionCode 3
-        versionName '1.2'
+        versionCode 4
+        versionName '2.0'
 
         ndk {
             abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
