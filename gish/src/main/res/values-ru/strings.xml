@@ -9,9 +9,17 @@
     <string name="icon">Иконка</string>
     <string name="cover_string">Обложка Gish</string>
     <string name="button_run">Запустить Gish!</string>
-    <string name="button_browse">Обзор...</string>
-    <string name="label_path">Путь до каталога с файлами игры Gish:</string>
-    <string name="editText_hint">Выберите каталог игры Gish с помощью кнопки \"Обзор...\"</string>
+    <string name="button_browse">Импорт файлов игры...</string>
+    <string name="label_path">Каталог импортированных файлов игры:</string>
+    <string name="editText_hint">Выберите каталог Gish с помощью кнопки импорта</string>
+    <string name="import_progress">Копирование файлов игры. Пожалуйста, подождите...</string>
+    <string name="import_preparing">Подсчёт файлов игры. Пожалуйста, подождите...</string>
+    <string name="import_progress_details">Скопировано файлов: %1$d / %2$d\nОбъём данных: %3$s</string>
+    <string name="import_failed">Ошибка импорта</string>
+    <string name="import_failed_detail">Не удалось импортировать файлы игры: %1$s</string>
+    <string name="import_no_picker">На устройстве нет системного выбора папки.</string>
+    <string name="import_no_storage">Хранилище приложения недоступно.</string>
+    <string name="import_interrupted">Импорт прерван. Пожалуйста, попробуйте снова.</string>
     <string name="label_settings">Общие настройки</string>
     <string name="music">Музыка</string>
     <string name="sound">Звук</string>
@@ -50,7 +58,7 @@
     <string name="gish_data">Выберите каталог Gish:</string>
     <string name="zoom">Масштаб:</string>
     <string name="zoom_default">10.0</string>
-    <string name="data_path_c">Выбран каталог с файлами игры Gish!</string>
+    <string name="data_path_c">Файлы игры успешно импортированы.</string>
     <string name="data_path_wrong">Ошибка запуска! Проверьте каталог с файлами Gish!</string>
     <string name="reset_game">Все настройки игры и профиль были сброшены!</string>
 </resources>

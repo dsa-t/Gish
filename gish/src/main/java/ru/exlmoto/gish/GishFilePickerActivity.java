@@ -25,267 +25,288 @@
 
 package ru.exlmoto.gish;
 
-import java.io.File;
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
-
 import android.app.Activity;
-import android.content.Context;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
 import android.content.Intent;
-import android.graphics.drawable.Drawable;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.view.LayoutInflater;
+import android.os.SystemClock;
+import android.provider.DocumentsContract;
+import android.text.format.Formatter;
+import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.View.OnClickListener;
-import android.widget.AdapterView;
-import android.widget.AdapterView.OnItemClickListener;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.ListView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
-public class GishFilePickerActivity extends Activity {
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
-    private static File currentPath = null;
-    private File rootPath;
-    private FArrayAdapter adapter = null;
-    private static ListView delta = null;
+public class GishFilePickerActivity extends Activity {
+    private static final int PICK_FOLDER = 1;
+    private ImportTask importTask;
+    private TextView progressDetails;
+    private TextView progressMessage;
+    private ProgressBar progressBar;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        importTask = (ImportTask) getLastNonConfigurationInstance();
+        if (importTask != null) {
+            showProgress();
+            importTask.attach(this);
+        } else if (state != null && state.getBoolean("importing")) {
+            showError(getString(R.string.import_interrupted));
+        } else if (state == null) {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {
+                startActivityForResult(intent, PICK_FOLDER);
+            } catch (ActivityNotFoundException e) {
+                showError(getString(R.string.import_no_picker));
+            }
+        }
+    }
 
-        setContentView(R.layout.gish_filepicker);
-
-        rootPath = getExternalFilesDir(null);
-        if (rootPath == null) {
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PICK_FOLDER) {
+            return;
+        }
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             setResult(RESULT_CANCELED);
             finish();
             return;
         }
-        currentPath = rootPath;
-
-        Button buttonOk = (Button) findViewById(R.id.buttonOk);
-        buttonOk.setOnClickListener(new OnClickListener() {
-
-            @Override
-            public void onClick(View view) {
-                onOkButtonClick(view);
-            }
-        });
-
-        Button buttonCancel = (Button) findViewById(R.id.buttonCancel);
-        buttonCancel.setOnClickListener(new OnClickListener() {
-
-            @Override
-            public void onClick(View view) {
-                onCancelButtonClick(view);
-            }
-        });
-
-        fillFileList(currentPath);
+        File storage = getExternalFilesDir(null);
+        if (storage == null) {
+            showError(getString(R.string.import_no_storage));
+            return;
+        }
+        showProgress();
+        importTask = new ImportTask(getApplicationContext().getContentResolver(), data.getData(), storage);
+        importTask.attach(this);
+        importTask.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
     }
 
-    public void onOkButtonClick(View v) {
-        Intent intent = new Intent();
-        intent.putExtra("GishPath", currentPath.toString() + "/");
-        setResult(RESULT_OK, intent);
+    private void showProgress() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setGravity(Gravity.CENTER);
+        int padding = (int) (24 * getResources().getDisplayMetrics().density);
+        layout.setPadding(padding, padding, padding, padding);
+        progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progressBar.setMax(1000);
+        progressBar.setIndeterminate(true);
+        layout.addView(progressBar, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        progressMessage = new TextView(this);
+        progressMessage.setText(R.string.import_preparing);
+        layout.addView(progressMessage);
+        progressDetails = new TextView(this);
+        progressDetails.setVisibility(View.GONE);
+        layout.addView(progressDetails);
+        setContentView(layout);
+    }
+
+    private void updateProgress(long bytes, long files, long totalFiles) {
+        progressBar.setIndeterminate(false);
+        progressBar.setProgress(GishDataImporter.progressValue(files, totalFiles));
+        progressMessage.setText(R.string.import_progress);
+        progressDetails.setVisibility(View.VISIBLE);
+        progressDetails.setText(getString(R.string.import_progress_details,
+                files, totalFiles, Formatter.formatShortFileSize(this, bytes)));
+    }
+
+    private void showError(String message) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.import_failed)
+                .setMessage(message)
+                .setPositiveButton(R.string.button_ok, (dialog, which) -> finish())
+                .setOnCancelListener(dialog -> finish())
+                .show();
+    }
+
+    private void importFinished(File directory, Exception error) {
+        importTask = null;
+        if (error != null) {
+            Log.e("GishImport", "Game data import failed", error);
+            showError(getString(R.string.import_failed_detail, error.getMessage()));
+            return;
+        }
+        Intent result = new Intent();
+        result.putExtra("GishPath", directory.getAbsolutePath() + "/");
+        setResult(RESULT_OK, result);
         finish();
     }
 
-    public void onCancelButtonClick(View v) {
-        Intent intent = new Intent();
-        setResult(RESULT_CANCELED, intent);
-        finish();
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("importing", importTask != null);
+        super.onSaveInstanceState(state);
     }
 
-    private void fillFileList(File startPath) {
-        new FillListTask(startPath).execute();
+    @Override
+    public Object onRetainNonConfigurationInstance() {
+        if (importTask != null) {
+            importTask.detach();
+        }
+        return importTask;
     }
 
-    private class FillListTask extends AsyncTask<Void, Void, List<FItem>> {
+    @Override
+    protected void onDestroy() {
+        if (importTask != null) {
+            importTask.detach();
+        }
+        super.onDestroy();
+    }
 
-        File s_startPath = null;
+    @Override
+    public void onBackPressed() {
+        if (importTask == null) {
+            super.onBackPressed();
+        }
+    }
 
-        public FillListTask(File a_startFolder) {
-            s_startPath = a_startFolder;
+    private static class ImportTask extends AsyncTask<Void, ImportTask.ProgressUpdate, File> {
+        private static class ProgressUpdate {
+            final long bytes;
+            final long files;
+            final long totalFiles;
+
+            ProgressUpdate(long bytes, long files, long totalFiles) {
+                this.bytes = bytes;
+                this.files = files;
+                this.totalFiles = totalFiles;
+            }
+        }
+
+        private final ContentResolver resolver;
+        private final Uri tree;
+        private final File storage;
+        private GishFilePickerActivity activity;
+        private Exception error;
+        private File result;
+        private boolean finished;
+        private long lastPublishedAt;
+        private ProgressUpdate latestProgress;
+
+        ImportTask(ContentResolver resolver, Uri tree, File storage) {
+            this.resolver = resolver;
+            this.tree = tree;
+            this.storage = storage;
+        }
+
+        void attach(GishFilePickerActivity activity) {
+            this.activity = activity;
+            if (finished) {
+                activity.importFinished(result, error);
+            } else if (latestProgress != null) {
+                activity.updateProgress(latestProgress.bytes, latestProgress.files, latestProgress.totalFiles);
+            }
+        }
+
+        void detach() {
+            activity = null;
         }
 
         @Override
-        protected List<FItem> doInBackground(Void... params) {
-            File[] listFiles = s_startPath.listFiles();
-            List<FItem> listItemsDirs = new ArrayList<FItem>();
-            List<FItem> listItemsFiles = new ArrayList<FItem>();
-
-            if (listFiles == null) {
+        protected File doInBackground(Void... ignored) {
+            try {
+                String rootId = DocumentsContract.getTreeDocumentId(tree);
+                return GishDataImporter.importData(
+                        new DocumentEntry(resolver, tree, rootId, "", true), storage,
+                        (bytes, files, totalFiles) -> {
+                            long now = SystemClock.elapsedRealtime();
+                            if (lastPublishedAt == 0 || now - lastPublishedAt >= 250
+                                    || (totalFiles > 0 && files == totalFiles)) {
+                                lastPublishedAt = now;
+                                publishProgress(new ProgressUpdate(bytes, files, totalFiles));
+                            }
+                        });
+            } catch (IOException | SecurityException | IllegalArgumentException e) {
+                error = e;
                 return null;
             }
-
-            for (File file : listFiles) {
-                Date lastModifiedDate = new Date(file.lastModified());
-                SimpleDateFormat formatter = new SimpleDateFormat("dd-MMM-yyyy, HH:mm:ss", Locale.getDefault());
-                String dateModified = formatter.format(lastModifiedDate);
-                if (file.isDirectory()) {
-                    File[] dirFiles = file.listFiles();
-                    int num;
-                    if (dirFiles != null) {
-                        num = dirFiles.length;
-                    } else {
-                        num = 0;
-                    }
-                    String numItems = String.valueOf(num);
-                    if (num == 0) {
-                        numItems = getResources().getString(R.string.no_items);
-                    } else if (num == 1) {
-                        numItems += " " + getResources().getString(R.string.item);
-                    } else {
-                        numItems += " " + getResources().getString(R.string.items);
-                    }
-                    listItemsDirs.add(new FItem(file.getName(), numItems, dateModified,
-                            file.getAbsolutePath(),
-                            (file.getName().toLowerCase().contains("gish") &&
-                                    (!file.getName().equals(".gish")) &&
-                                    (!file.getName().equals("Gish.app"))) ?
-                                    R.drawable.folder_gish : R.drawable.folder));
-                }
-            }
-
-            Collections.sort(listItemsDirs);
-            Collections.sort(listItemsFiles);
-            listItemsDirs.addAll(listItemsFiles);
-            if (!s_startPath.equals(rootPath)) {
-                listItemsDirs.add(0, new FItem("..", getResources().getString(R.string.parent_dir), "",
-                        s_startPath.getParent(), R.drawable.folder_up));
-            }
-            return listItemsDirs;
         }
 
         @Override
-        protected void onPostExecute(List<FItem> result) {
-            if (result == null) {
-                android.widget.Toast.makeText(GishFilePickerActivity.this,
-                        "Could not read the selected folder", android.widget.Toast.LENGTH_LONG).show();
-                return;
+        protected void onProgressUpdate(ProgressUpdate... updates) {
+            latestProgress = updates[0];
+            if (activity != null) {
+                activity.updateProgress(latestProgress.bytes, latestProgress.files, latestProgress.totalFiles);
             }
-            adapter = new FArrayAdapter(GishFilePickerActivity.this, R.layout.gish_filepicker_row, result);
-            delta = (ListView) findViewById(R.id.FileView);
-            delta.setAdapter(adapter);
-            delta.setOnItemClickListener(new OnItemClickListener() {
+        }
 
-                @Override
-                public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                    FItem fItem = adapter.getItem(position);
-                    currentPath = new File(fItem.getPath());
-                    fillFileList(currentPath);
+        @Override
+        protected void onPostExecute(File directory) {
+            result = directory;
+            finished = true;
+            if (activity != null) {
+                activity.importFinished(result, error);
+            }
+        }
+    }
+
+    private static class DocumentEntry implements GishDataImporter.Entry {
+        private final ContentResolver resolver;
+        private final Uri tree;
+        private final String id;
+        private final String name;
+        private final boolean directory;
+
+        DocumentEntry(ContentResolver resolver, Uri tree, String id, String name, boolean directory) {
+            this.resolver = resolver;
+            this.tree = tree;
+            this.id = id;
+            this.name = name;
+            this.directory = directory;
+        }
+
+        @Override public String name() { return name; }
+        @Override public boolean isDirectory() { return directory; }
+
+        @Override
+        public List<GishDataImporter.Entry> children() throws IOException {
+            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id);
+            String[] columns = {
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE
+            };
+            List<GishDataImporter.Entry> children = new ArrayList<>();
+            try (Cursor cursor = resolver.query(childrenUri, columns, null, null, null)) {
+                if (cursor == null) {
+                    throw new IOException("Cannot read the selected folder");
                 }
-            });
-        }
-    }
-}
-
-//--- FArrayAdapter
-class FArrayAdapter extends ArrayAdapter<FItem> {
-
-    private Context context;
-    private int textViewResourceId;
-    private List<FItem> itemsList;
-
-    public FArrayAdapter(Context a_context, int a_textViewResourceId,
-            List<FItem> a_itmesList) {
-        super(a_context, a_textViewResourceId, a_itmesList);
-        context = a_context;
-        textViewResourceId = a_textViewResourceId;
-        itemsList = a_itmesList;
-    }
-
-    public FItem getFItem(int i) {
-        return itemsList.get(i);
-    }
-
-    @Override
-    public View getView(int position, View convertView, ViewGroup parent) {
-        View view = convertView;
-        if (view == null) {
-            LayoutInflater layoutInflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-            view = layoutInflater.inflate(textViewResourceId, null);
+                while (cursor.moveToNext()) {
+                    String childId = cursor.getString(0);
+                    String childName = cursor.getString(1);
+                    String mimeType = cursor.getString(2);
+                    if (childId == null || mimeType == null) {
+                        throw new IOException("The file provider returned incomplete information");
+                    }
+                    children.add(new DocumentEntry(resolver, tree, childId, childName,
+                            DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)));
+                }
+            }
+            return children;
         }
 
-        final FItem fInstance = itemsList.get(position);
-        if (fInstance != null) {
-            TextView fileName = (TextView) view.findViewById(R.id.fileName);
-            TextView fileItems = (TextView) view.findViewById(R.id.fileItems);
-            TextView fileDate = (TextView) view.findViewById(R.id.fileDate);
-            ImageView imageIcon = (ImageView) view.findViewById(R.id.fileIcon);
-
-            @SuppressWarnings("deprecation")
-            Drawable drawable = context.getResources().getDrawable(fInstance.getImageId());
-            imageIcon.setImageDrawable(drawable);
-
-            if (fileName != null) {
-                fileName.setText(fInstance.getName());
-            }
-            if (fileItems != null) {
-                fileItems.setText(fInstance.getItemsData());
-            }
-            if (fileDate != null) {
-                fileDate.setText(fInstance.getDate());
-            }
-        }
-        return view;
-    }
-}
-
-//--- FItemList
-class FItem implements Comparable<FItem> {
-
-    private String name;
-    private String data;
-    private String date;
-    private String path;
-    private int imageId;
-
-    public FItem(String a_name, String a_data,
-            String a_date, String a_path, int a_imageId) {
-        name = a_name;
-        data = a_data;
-        date = a_date;
-        path = a_path;
-        imageId = a_imageId;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getItemsData() {
-        return data;
-    }
-
-    public String getDate() {
-        return date;
-    }
-
-    public String getPath() {
-        return path;
-    }
-
-    public int getImageId() {
-        return imageId;
-    }
-
-    @Override
-    public int compareTo(FItem another) {
-        if (this.name != null) {
-            return this.name.toLowerCase().compareTo(another.getName().toLowerCase());
-        } else {
-            throw new IllegalArgumentException();
+        @Override
+        public InputStream open() throws IOException {
+            return resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id));
         }
     }
 }
