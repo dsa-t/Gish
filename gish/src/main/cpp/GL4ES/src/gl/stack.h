@@ -11,7 +11,7 @@
 #define GL4ES_HINT_LAST (GL_NOERROR_HINT_GL4ES + 1)
 
 
-typedef struct _glstack_t {
+struct _glstack_t {
     GLbitfield mask;
 
     // GL_COLOR_BUFFER_BIT
@@ -147,9 +147,9 @@ typedef struct _glstack_t {
     // misc
     unsigned int len;
     unsigned int cap;
-} glstack_t;
+};
 
-typedef struct _glclientstack_t {
+struct _glclientstack_t {
     GLbitfield mask;
 
     // GL_CLIENT_PIXEL_STORE_BIT
@@ -172,7 +172,7 @@ typedef struct _glclientstack_t {
     pointer_states_t pointers;
     unsigned int len;
     unsigned int cap;
-} glclientstack_t;
+};
 
 void gl4es_glPushClientAttrib(GLbitfield mask);
 void gl4es_glPopClientAttrib();
