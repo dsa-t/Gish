@@ -1,5 +1,15 @@
 apply plugin: 'com.android.application'
 
+def releaseSigning = [
+        path: System.getenv('GISH_KEYSTORE_PATH'),
+        storePassword: System.getenv('GISH_STORE_PASSWORD'),
+        keyAlias: System.getenv('GISH_KEY_ALIAS'),
+        keyPassword: System.getenv('GISH_KEY_PASSWORD')
+]
+if (releaseSigning.values().any { it } && !releaseSigning.values().every { it }) {
+    throw new GradleException('Set all GISH release signing environment variables or none of them.')
+}
+
 android {
     namespace 'ru.exlmoto.gish'
     compileSdk 36
@@ -23,17 +33,24 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseSigning.path) {
+            release {
+                storeFile file(releaseSigning.path)
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.txt'
-            /*************************************************************************************
-             * Use the following command to build a signed APK-package:
-             * $ ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$KEY_FILE \
-                                           -Pandroid.injected.signing.store.password=$STORE_PWD \
-                                           -Pandroid.injected.signing.key.alias=$KEY_ALIAS \
-                                           -Pandroid.injected.signing.key.password=$KEY_PWD
-            *************************************************************************************/
+            if (releaseSigning.path) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
