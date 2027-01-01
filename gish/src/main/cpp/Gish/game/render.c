@@ -1460,9 +1460,10 @@ void renderobjects(void)
         index_vtxE = -1;
         index_texE = -1;
         index_colorE = -1;
-        GLfloat vtxE[objectrender[count].numoftris*12];
-        GLfloat texE[objectrender[count].numoftris*8];
-        GLfloat colorE[objectrender[count].numoftris*16];
+        GLfloat vtxE[objectrender[count].numofedges*12];
+        GLfloat texE[objectrender[count].numofedges*8];
+        GLfloat colorE[objectrender[count].numofedges*16];
+        GLfloat lightE[objectrender[count].numofedges*8];
         glEnableClientState(GL_VERTEX_ARRAY);
         glEnableClientState(GL_TEXTURE_COORD_ARRAY);
         glEnableClientState(GL_COLOR_ARRAY);
@@ -1536,10 +1537,21 @@ void renderobjects(void)
 #endif
             }
 #if defined(GLES)
+        for (count2=0;count2<objectrender[count].numofedges*4;count2++)
+          {
+          lightE[count2*2]=(vtxE[count2*3]-frame.light[lightcount].position[0])/frame.light[lightcount].intensity+0.5f;
+          lightE[count2*2+1]=(vtxE[count2*3+1]-frame.light[lightcount].position[1])/frame.light[lightcount].intensity+0.5f;
+          }
         glVertexPointer(3, GL_FLOAT, 0, vtxE);
         glTexCoordPointer(2, GL_FLOAT, 0, texE);
         glColorPointer(4, GL_FLOAT, 0, colorE);
-        glDrawArrays(GL_TRIANGLE_FAN,0,objectrender[count].numofedges*4);
+        glClientActiveTexture(GL_TEXTURE1);
+        glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+        glTexCoordPointer(2, GL_FLOAT, 0, lightE);
+        for (count2=0;count2<objectrender[count].numofedges;count2++)
+          glDrawArrays(GL_TRIANGLE_FAN,count2*4,4);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glClientActiveTexture(GL_TEXTURE0);
     glDisableClientState(GL_COLOR_ARRAY);
     glDisableClientState(GL_TEXTURE_COORD_ARRAY);
     glDisableClientState(GL_VERTEX_ARRAY);
