@@ -96,19 +96,49 @@ adb install -r gish/build/outputs/apk/debug/gish-debug.apk
 
 ### Publish a GitHub Release
 
-GitHub Actions builds a signed APK when you push a version tag. To use a
-stable release signing key, add all four repository Actions secrets:
+GitHub Actions builds a signed APK when you push a version tag. Without signing
+secrets, it generates a temporary test key for each build. The APK is labeled
+`test-signed` and cannot be upgraded by a build signed with a different key.
+Uninstalling the app removes its app data.
 
-- `GISH_RELEASE_KEYSTORE_BASE64` (base64-encoded keystore)
-- `GISH_RELEASE_STORE_PASSWORD`
-- `GISH_RELEASE_KEY_ALIAS`
-- `GISH_RELEASE_KEY_PASSWORD`
+#### Set up a release signing key
 
-Without these secrets, Actions generates a temporary test key for each build.
-The APK is labeled `test-signed` and cannot be upgraded by a build signed with
-a different key. Uninstalling the app removes its app data. For releases that
-can be upgraded, keep a secure backup of a stable signing key and configure
-all four secrets.
+For upgradeable releases, use the same signing key for every release. If you
+already have a release keystore, use it instead of creating a new one. Otherwise,
+run this command on your own computer with a JDK installed:
+
+```sh
+keytool -genkeypair -v -keystore gish-release.jks -storetype PKCS12 -alias gish -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Follow the prompts and choose a strong keystore password. Keep the keystore and
+password in a secure backup outside the repository. Never commit or share them.
+
+Encode the keystore so it can be stored as a GitHub Actions secret. On Linux,
+run the following and copy the output:
+
+```sh
+base64 -w 0 gish-release.jks
+```
+
+On Windows, run this in PowerShell to copy it to the clipboard:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\gish-release.jks")) | Set-Clipboard
+```
+
+In the GitHub repository, open **Settings → Secrets and variables → Actions**.
+Choose **New repository secret** and add all four secrets:
+
+- `GISH_RELEASE_KEYSTORE_BASE64`: the encoded keystore
+- `GISH_RELEASE_STORE_PASSWORD`: the keystore password
+- `GISH_RELEASE_KEY_ALIAS`: `gish` (or your existing key's alias)
+- `GISH_RELEASE_KEY_PASSWORD`: the key password (the keystore password for the
+  PKCS12 key created above)
+
+The encoded keystore is sensitive too. Do not paste it into issues, chat, or
+source files. Once the secrets are saved, clear it from your clipboard.
+Existing test-signed installs cannot be upgraded with the new key.
 
 Create and push a version tag, for example:
 
