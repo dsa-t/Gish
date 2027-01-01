@@ -15,11 +15,9 @@ This is my port of the Gish game to Android OS which uses SDL2, OpenAL and Ogg V
 
 [Gish port running on Motorola Photon Q, demonstration on YouTube](https://www.youtube.com/watch?v=GyMU2oV2LI4)
 
-## Download
+## Download and install on Android
 
 You need a copy of the PC game's data files; they are not included in the APK.
-
-You can download APK-package for Android OS from the [releases](https://github.com/EXL/Gish/releases) section.
 
 ### Android version requirements
 
@@ -27,7 +25,19 @@ Requires **Android 5.0 (API 21) or later**. The build targets
 **Android 16 (API 36)** and supports `armeabi-v7a`, `arm64-v8a`, `x86`,
 and `x86_64` architectures. The app has been confirmed working on **Android 17**.
 
-### Import the game files
+### 1. Download the APK
+
+1. Open [Gish Releases](https://github.com/dsa-t/Gish/releases) and download
+   the `.apk` under **Assets**. Do not download **Source code**.
+2. If downloaded on a computer, transfer the APK to your device.
+
+### 2. Install the APK
+
+1. Open the APK from your device's Files app and tap **Install**.
+2. If prompted, allow your Files app or browser to install apps, then retry.
+3. Open **Gish**.
+
+### 3. Import the game files
 
 1. Copy your extracted Gish game folder to your device, such as Downloads.
    For Steam, find it in the game's **Properties → Installed Files → Browse**.
@@ -83,6 +93,28 @@ debugging enabled, run:
 ```sh
 adb install -r gish/build/outputs/apk/debug/gish-debug.apk
 ```
+
+### Publish a GitHub Release
+
+To have GitHub Actions build and publish a signed APK when you push a version
+tag, first add these four repository Actions secrets using your stable release
+signing key:
+
+- `GISH_RELEASE_KEYSTORE_BASE64` (base64-encoded keystore)
+- `GISH_RELEASE_STORE_PASSWORD`
+- `GISH_RELEASE_KEY_ALIAS`
+- `GISH_RELEASE_KEY_PASSWORD`
+
+Then create and push a version tag, for example:
+
+```sh
+git tag v1.2.1
+git push origin v1.2.1
+```
+
+Actions builds a signed APK named for the tag (for example,
+`gish-v1.2.1.apk`) and attaches it to a draft GitHub Release. Review the draft
+and publish it when it is ready.
 
 ## More information
 
