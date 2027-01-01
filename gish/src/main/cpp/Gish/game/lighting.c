@@ -475,7 +475,12 @@ void renderobjectspecular(int objectnum)
 
   for (lightcount=0;lightcount<frame.numoflights;lightcount++)
     {
-#if !defined(GLES)
+#if defined(GLES)
+    glTexEnvi(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_COMBINE);
+    glTexEnvi(GL_TEXTURE_ENV,GL_COMBINE_RGB,GL_DOT3_RGBA);
+    glTexEnvi(GL_TEXTURE_ENV,GL_SRC0_RGB,GL_TEXTURE);
+    glTexEnvi(GL_TEXTURE_ENV,GL_SRC1_RGB,GL_PRIMARY_COLOR);
+#else
     glTexEnvi(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_COMBINE_ARB);
     glTexEnvi(GL_TEXTURE_ENV,GL_COMBINE_RGB_ARB,GL_DOT3_RGBA_ARB);
     glTexEnvi(GL_TEXTURE_ENV,GL_SOURCE0_RGB_ARB,GL_TEXTURE);
@@ -511,11 +516,65 @@ void renderobjectspecular(int objectnum)
     tempcolor[0]=vec[0]*255.0f;
     tempcolor[1]=vec[1]*255.0f;
     tempcolor[2]=vec[2]*255.0f;
-    glTexSubImage2D(GL_TEXTURE_2D,0,0,0,1,1,GL_RGBA,GL_UNSIGNED_BYTE,tempcolor);
+    glTexSubImage2D(GL_TEXTURE_2D,0,0,0,1,1,
+#if defined(GLES)
+                    GL_RGB,
+#else
+                    GL_RGBA,
+#endif
+                    GL_UNSIGNED_BYTE,tempcolor);
 
+#if defined(GLES)
+    GLfloat vertices[32*3*3],colors[32*3*4],texcoords[32*3*2];
+    glClientActiveTexture(GL_TEXTURE1);
+    GLboolean texture1array=glIsEnabled(GL_TEXTURE_COORD_ARRAY);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+#endif
     for (count=0;count<32;count++)
       {
 #if defined(GLES)
+      int corner;
+
+      for (corner=0;corner<3;corner++)
+        {
+        int vertexnum=(corner==2) ? 32 : (count+corner)&31;
+        int index=count*3+corner;
+        int component;
+
+        subtractvectors(vec,frame.light[lightcount].position,objectrender[objectnum].vertex[vertexnum]);
+        normalizevector(vec,vec);
+        addvectors(vec,vec,zaxis);
+        normalizevector(vec,vec);
+        for (component=0;component<3;component++)
+          {
+          vertices[index*3+component]=objectrender[objectnum].vertex[vertexnum][component];
+          colors[index*4+component]=0.5f+vec[component]*0.5f;
+          }
+        colors[index*4+3]=1.0f;
+
+        if (vertexnum==32)
+          {
+          texcoords[index*2]=0.5f;
+          texcoords[index*2+1]=0.5f;
+          }
+        else
+          {
+          int next=(vertexnum+1)&31;
+          int previous=(vertexnum+31)&31;
+          vec2[0]=objectrender[objectnum].vertex[vertexnum][1]-objectrender[objectnum].vertex[next][1];
+          vec2[1]=objectrender[objectnum].vertex[next][0]-objectrender[objectnum].vertex[vertexnum][0];
+          vec2[2]=0.0f;
+          vec[0]=objectrender[objectnum].vertex[previous][1]-objectrender[objectnum].vertex[vertexnum][1];
+          vec[1]=objectrender[objectnum].vertex[vertexnum][0]-objectrender[objectnum].vertex[previous][0];
+          vec[2]=0.0f;
+          normalizevector(vec2,vec2);
+          normalizevector(vec,vec);
+          addvectors(vec2,vec2,vec);
+          normalizevector(vec2,vec2);
+          texcoords[index*2]=0.5f+vec2[0]*0.5f;
+          texcoords[index*2+1]=0.5f+vec2[1]*0.5f;
+          }
+        }
 #else
       glBegin(GL_TRIANGLES);
 
@@ -581,6 +640,24 @@ void renderobjectspecular(int objectnum)
       glEnd();
 #endif
       }
+#if defined(GLES)
+    glClientActiveTexture(GL_TEXTURE0);
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glEnableClientState(GL_COLOR_ARRAY);
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glVertexPointer(3,GL_FLOAT,0,vertices);
+    glColorPointer(4,GL_FLOAT,0,colors);
+    glTexCoordPointer(2,GL_FLOAT,0,texcoords);
+    glMultiTexCoord4f(GL_TEXTURE1,0.0f,0.0f,0.0f,1.0f);
+    glDrawArrays(GL_TRIANGLES,0,32*3);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glDisableClientState(GL_COLOR_ARRAY);
+    glDisableClientState(GL_VERTEX_ARRAY);
+    glClientActiveTexture(GL_TEXTURE1);
+    if (texture1array)
+      glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glClientActiveTexture(GL_TEXTURE0);
+#endif
     /*
     glAlphaFunc(GL_GREATER,1.0f-1.0f/32.0f-1.0f/32.0f);
 
