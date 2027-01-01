@@ -277,9 +277,10 @@ static const BackendFuncs android_funcs = {
     android_available_samples
 };
 
-void alc_android_init(BackendFuncs *func_list)
+ALCboolean alc_android_init(BackendFuncs *func_list)
 {
     *func_list = android_funcs;
+    return ALC_TRUE;
 }
 
 void alc_android_deinit(void)
@@ -290,7 +291,7 @@ void alc_android_deinit(void)
     (*env)->DeleteGlobalRef(env, cAudioTrack);
 }
 
-void alc_android_probe(int type)
+void alc_android_probe(enum DevProbe type)
 {
     if (type == DEVICE_PROBE)
     {
