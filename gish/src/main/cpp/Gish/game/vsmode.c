@@ -47,9 +47,9 @@ void versusmodemenu(int versusnum)
   int count;
   int unlocked;
   char filename[32];
-  bool is4Player;
+  gish_bool is4Player;
   char* gametypeName;
-  bool menuItemClicked = FALSE;
+  gish_bool menuItemClicked = FALSE;
 
   unlocked=0;
   for (count=0;count<6;count++)

@@ -42,6 +42,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifdef ANDROID_NDK
 #include "android/a_utils.h"
 #include <stdlib.h>
+#include <unistd.h>
+#endif
+
+#ifdef GL4ES
+void initialize_gl4es(void);
 #endif
 
 #ifdef __HAIKU__
