@@ -27,6 +27,18 @@ Requires **Android 5.0 (API 21) or later**. The build targets
 **Android 16 (API 36)** and supports `armeabi-v7a`, `arm64-v8a`, `x86`,
 and `x86_64` architectures. The app has been confirmed working on **Android 17**.
 
+### Import the game files
+
+1. Copy your extracted Gish game folder to your device, such as Downloads.
+   For Steam, find it in the game's **Properties → Installed Files → Browse**.
+2. In Gish, tap **Import game files** and select the folder containing
+   `texture/face.tga`.
+3. Tap **Use this folder**, wait for import to finish, then tap **Run Gish!**
+
+The app imports a copy, so leave enough free space. See
+[game data information](assets_full/ReadMe-GishData.md) for supported game
+data versions.
+
 ## Build from source
 
 ### Requirements
