@@ -27,12 +27,24 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.GISH_RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [[ -z "$RELEASE_KEYSTORE" || -z "$RELEASE_STORE_PASSWORD" || -z "$RELEASE_KEY_ALIAS" || -z "$RELEASE_KEY_PASSWORD" ]]; then
-            echo "::error::Configure all four GISH release signing secrets before tagging a release."
-            exit 1
-          fi
           keystore="$RUNNER_TEMP/gish-release.jks"
-          printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$keystore"
+          if [[ -z "$RELEASE_KEYSTORE" && -z "$RELEASE_STORE_PASSWORD" && -z "$RELEASE_KEY_ALIAS" && -z "$RELEASE_KEY_PASSWORD" ]]; then
+            RELEASE_STORE_PASSWORD="$(openssl rand -hex 24)"
+            RELEASE_KEY_PASSWORD="$RELEASE_STORE_PASSWORD"
+            RELEASE_KEY_ALIAS="gish-test"
+            echo "::add-mask::$RELEASE_STORE_PASSWORD"
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -storepass:env RELEASE_STORE_PASSWORD \
+              -keypass:env RELEASE_KEY_PASSWORD -alias "$RELEASE_KEY_ALIAS" -keyalg RSA -keysize 2048 \
+              -validity 365 -dname "CN=Gish test release" >/dev/null 2>&1
+            echo "::warning::Using a temporary test key; this APK cannot be upgraded by builds signed with another key."
+            echo "RELEASE_TEST_SIGNED=true" >> "$GITHUB_ENV"
+          elif [[ -z "$RELEASE_KEYSTORE" || -z "$RELEASE_STORE_PASSWORD" || -z "$RELEASE_KEY_ALIAS" || -z "$RELEASE_KEY_PASSWORD" ]]; then
+            echo "::error::All four Gish release signing secrets must be configured together."
+            exit 1
+          else
+            printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$keystore"
+            echo "RELEASE_TEST_SIGNED=false" >> "$GITHUB_ENV"
+          fi
           keytool -list -keystore "$keystore" -storepass:env RELEASE_STORE_PASSWORD \
             -alias "$RELEASE_KEY_ALIAS" >/dev/null
           {
@@ -45,7 +57,11 @@ jobs:
         run: ./gradlew --no-daemon assembleRelease
       - name: Verify release APK
         run: |
-          apk_name="gish-${GITHUB_REF_NAME//\//-}.apk"
+          apk_name="gish-${GITHUB_REF_NAME//\//-}"
+          if [[ "$RELEASE_TEST_SIGNED" == "true" ]]; then
+            apk_name+="-test-signed"
+          fi
+          apk_name+=".apk"
           apk="gish/build/outputs/apk/release/$apk_name"
           cp gish/build/outputs/apk/release/gish-release.apk "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
@@ -53,7 +69,14 @@ jobs:
             echo "::error::Release APK is debuggable."
             exit 1
           fi
+          echo "RELEASE_APK=$apk" >> "$GITHUB_ENV"
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "gish/build/outputs/apk/release/gish-${GITHUB_REF_NAME//\//-}.apk" --draft --title "$GITHUB_REF_NAME" --generate-notes
+        run: |
+          if [[ "$RELEASE_TEST_SIGNED" == "true" ]]; then
+            gh release create "$GITHUB_REF_NAME" "$RELEASE_APK" --draft --title "$GITHUB_REF_NAME" --generate-notes \
+              --notes "**Test-signed build:** This APK uses a temporary key. A future build signed with a different key cannot upgrade it; uninstalling the app removes its app data."
+          else
+            gh release create "$GITHUB_REF_NAME" "$RELEASE_APK" --draft --title "$GITHUB_REF_NAME" --generate-notes
+          fi

@@ -96,16 +96,21 @@ adb install -r gish/build/outputs/apk/debug/gish-debug.apk
 
 ### Publish a GitHub Release
 
-To have GitHub Actions build and publish a signed APK when you push a version
-tag, first add these four repository Actions secrets using your stable release
-signing key:
+GitHub Actions builds a signed APK when you push a version tag. To use a
+stable release signing key, add all four repository Actions secrets:
 
 - `GISH_RELEASE_KEYSTORE_BASE64` (base64-encoded keystore)
 - `GISH_RELEASE_STORE_PASSWORD`
 - `GISH_RELEASE_KEY_ALIAS`
 - `GISH_RELEASE_KEY_PASSWORD`
 
-Then create and push a version tag, for example:
+Without these secrets, Actions generates a temporary test key for each build.
+The APK is labeled `test-signed` and cannot be upgraded by a build signed with
+a different key. Uninstalling the app removes its app data. For releases that
+can be upgraded, keep a secure backup of a stable signing key and configure
+all four secrets.
+
+Create and push a version tag, for example:
 
 ```sh
 git tag v1.2.1
@@ -113,8 +118,9 @@ git push origin v1.2.1
 ```
 
 Actions builds a signed APK named for the tag (for example,
-`gish-v1.2.1.apk`) and attaches it to a draft GitHub Release. Review the draft
-and publish it when it is ready.
+`gish-v1.2.1.apk`, or `gish-v1.2.1-test-signed.apk` without secrets) and
+attaches it to a draft GitHub Release. Review the draft and publish it when it
+is ready.
 
 ## More information
 
