@@ -27,6 +27,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #endif
 
 #include <string.h>
+#include <stdio.h>
 
 _glext glext;
 
@@ -74,6 +75,17 @@ void loadglextentions(void)
   if (strstr(ext,"GL_ARB_texture_env_dot3")!=NULL || (glversion[0]>='2' || glversion[2]>='3'))
     glext.texture_env_dot3=1;
 #else
-    glext.texture_env_dot3=0;
+  {
+    int major=0,minor=0;
+    GLint textureunits=0;
+    if (glversion &&
+        (sscanf(glversion,"OpenGL ES-CM %d.%d",&major,&minor)==2 ||
+         sscanf(glversion,"OpenGL ES %d.%d",&major,&minor)==2) &&
+        (major>1 || (major==1 && minor>=1)))
+      {
+      glGetIntegerv(GL_MAX_TEXTURE_UNITS,&textureunits);
+      }
+    glext.texture_env_dot3=(textureunits>=2);
+  }
 #endif
   }
