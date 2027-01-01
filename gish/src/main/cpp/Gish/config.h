@@ -38,6 +38,6 @@
   #define INLINE inline
 #endif
 
-typedef enum {FALSE = 0, TRUE = 1} bool;
+typedef enum {FALSE = 0, TRUE = 1} gish_bool;
 
 #endif /* GISH_CONFIG_H */
