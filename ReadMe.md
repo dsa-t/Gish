@@ -150,7 +150,8 @@ git push origin v1.2.1
 Actions builds a signed APK named for the tag (for example,
 `gish-v1.2.1.apk`, or `gish-v1.2.1-test-signed.apk` without secrets) and
 attaches it to a draft GitHub Release. Review the draft and publish it when it
-is ready.
+is ready. Release notes list commit titles in chronological order since the
+nearest previous `v` tag, or all commit titles if there is no previous `v` tag.
 
 ## More information
 
