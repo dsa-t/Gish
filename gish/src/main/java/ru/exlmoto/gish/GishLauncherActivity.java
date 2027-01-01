@@ -312,6 +312,9 @@ public class GishLauncherActivity extends Activity {
         if (!firstRun) {
             readSettings();
         }
+        if (GishSettings.gishDataSavedPath.isEmpty() && getExternalFilesDir(null) != null) {
+            GishSettings.gishDataSavedPath = getExternalFilesDir(null).getAbsolutePath() + "/";
+        }
         fillWidgetsBySettings();
         super.onResume();
     }
