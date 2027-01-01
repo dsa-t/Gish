@@ -39,8 +39,10 @@
             </intent-filter>
         </activity>
 
+        <!-- The native game exits its process on shutdown; keep the launcher alive. -->
         <activity android:name="GishActivity"
             android:exported="false"
+            android:process=":game"
             android:label="@string/app_name"
             android:screenOrientation="landscape"
             android:configChanges="keyboardHidden|orientation"
