@@ -73,8 +73,8 @@ public class GishLauncherActivity extends Activity {
         public static boolean fixCache = false;      // Access from JNI
         public static boolean joyAccel = false;      // Access from JNI
         public static boolean openGles = true;
-        public static boolean lights = false;        // Access from JNI
-        public static boolean shadows = false;       // Access from JNI
+        public static boolean lights = true;         // Access from JNI
+        public static boolean shadows = true;        // Access from JNI
         public static boolean touchVibration = true;
         public static boolean gameVibration = true;
         public static int vibroScale = 30;
@@ -364,8 +364,8 @@ public class GishLauncherActivity extends Activity {
         GishSettings.joyAccel = false;
         GishSettings.borderOff = false;
         GishSettings.openGles = true;
-        GishSettings.lights = false;
-        GishSettings.shadows = false;
+        GishSettings.lights = true;
+        GishSettings.shadows = true;
         GishSettings.touchVibration = true;
         GishSettings.gameVibration = true;
         GishSettings.vibroScale = 30;
@@ -684,8 +684,8 @@ public class GishLauncherActivity extends Activity {
         GishSettings.borderOff = mSharedPreferences.getBoolean("borderOff", false);
         GishSettings.fixCache = mSharedPreferences.getBoolean("fixCache", false);
         GishSettings.openGles = mSharedPreferences.getBoolean("openGles", true);
-        GishSettings.lights = mSharedPreferences.getBoolean("lights", false);
-        GishSettings.shadows = mSharedPreferences.getBoolean("shadows", false);
+        GishSettings.lights = mSharedPreferences.getBoolean("lights", true);
+        GishSettings.shadows = mSharedPreferences.getBoolean("shadows", true);
         GishSettings.touchVibration = mSharedPreferences.getBoolean("touchVibration", true);
         GishSettings.gameVibration = mSharedPreferences.getBoolean("gameVibration", true);
         GishSettings.gishDataSavedPath = mSharedPreferences.getString("dataSavedPath", "");
