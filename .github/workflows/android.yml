@@ -1,0 +1,72 @@
+name: Android
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK and NDK
+        run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \"platforms;android-36\" \"build-tools;36.0.0\" \"ndk;28.2.13676358\""
+      - name: Prepare release signing
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.GISH_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.GISH_RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.GISH_RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.GISH_RELEASE_KEY_PASSWORD }}
+        run: |
+          keystore="$RUNNER_TEMP/gish-release.jks"
+          if [[ -z "$RELEASE_KEYSTORE" && -z "$RELEASE_STORE_PASSWORD" && -z "$RELEASE_KEY_ALIAS" && -z "$RELEASE_KEY_PASSWORD" ]]; then
+            RELEASE_STORE_PASSWORD="$(openssl rand -hex 24)"
+            RELEASE_KEY_PASSWORD="$RELEASE_STORE_PASSWORD"
+            RELEASE_KEY_ALIAS="gish-ci"
+            echo "::add-mask::$RELEASE_STORE_PASSWORD"
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -storepass:env RELEASE_STORE_PASSWORD \
+              -keypass:env RELEASE_KEY_PASSWORD -alias "$RELEASE_KEY_ALIAS" -keyalg RSA -keysize 2048 \
+              -validity 365 -dname "CN=Gish CI test build" >/dev/null 2>&1
+            echo "::warning::Release APK uses an ephemeral test key and cannot upgrade builds signed by another key."
+            echo "RELEASE_ARTIFACT=gish-release-test-signed" >> "$GITHUB_ENV"
+          elif [[ -z "$RELEASE_KEYSTORE" || -z "$RELEASE_STORE_PASSWORD" || -z "$RELEASE_KEY_ALIAS" || -z "$RELEASE_KEY_PASSWORD" ]]; then
+            echo "::error::All four Gish release signing secrets must be configured together."
+            exit 1
+          else
+            printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$keystore"
+            echo "RELEASE_ARTIFACT=gish-release" >> "$GITHUB_ENV"
+          fi
+          {
+            echo "GISH_KEYSTORE_PATH=$keystore"
+            echo "GISH_STORE_PASSWORD=$RELEASE_STORE_PASSWORD"
+            echo "GISH_KEY_ALIAS=$RELEASE_KEY_ALIAS"
+            echo "GISH_KEY_PASSWORD=$RELEASE_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Build debug and release APKs
+        run: ./gradlew --no-daemon assembleDebug assembleRelease
+      - name: Verify release APK
+        run: |
+          apk=gish/build/outputs/apk/release/gish-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          if "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep -q 'application-debuggable'; then
+            echo "::error::Release APK is debuggable."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gish-debug
+          path: gish/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.RELEASE_ARTIFACT }}
+          path: gish/build/outputs/apk/release/gish-release.apk
+          if-no-files-found: error
