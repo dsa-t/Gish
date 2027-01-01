@@ -13,7 +13,7 @@ OGG_PATH := ../libvorbis/libogg
 GL4ES_PATH := ../GL4ES
 
 DEFINES := -DANDROID_NDK -DGL4ES -DNO_PNG
-LOCAL_CFLAGS += -O3 -ffast-math -fomit-frame-pointer $(DEFINES)
+LOCAL_CFLAGS += -O3 -ffast-math -fomit-frame-pointer -fcommon $(DEFINES)
 
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/$(SDL_PATH)/include \
     $(LOCAL_PATH)/$(PNG_PATH) \
@@ -102,7 +102,7 @@ VORBIS_PATH := ../libvorbis/libvorbisidec
 OGG_PATH := ../libvorbis/libogg
 
 DEFINES := -DANDROID_NDK -DGLES -DNO_PNG
-LOCAL_CFLAGS += -O3 -ffast-math -fomit-frame-pointer $(DEFINES)
+LOCAL_CFLAGS += -O3 -ffast-math -fomit-frame-pointer -fcommon $(DEFINES)
 
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/$(SDL_PATH)/include \
     $(LOCAL_PATH)/$(PNG_PATH) \

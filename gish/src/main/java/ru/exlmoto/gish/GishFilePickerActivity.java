@@ -39,7 +39,6 @@ import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.os.Environment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -55,6 +54,7 @@ import android.widget.TextView;
 public class GishFilePickerActivity extends Activity {
 
     private static File currentPath = null;
+    private File rootPath;
     private FArrayAdapter adapter = null;
     private static ListView delta = null;
 
@@ -64,10 +64,13 @@ public class GishFilePickerActivity extends Activity {
 
         setContentView(R.layout.gish_filepicker);
 
-        if (currentPath == null) {
-            String startPath = Environment.getExternalStorageDirectory().toString();
-            currentPath = new File(startPath);
+        rootPath = getExternalFilesDir(null);
+        if (rootPath == null) {
+            setResult(RESULT_CANCELED);
+            finish();
+            return;
         }
+        currentPath = rootPath;
 
         Button buttonOk = (Button) findViewById(R.id.buttonOk);
         buttonOk.setOnClickListener(new OnClickListener() {
@@ -121,14 +124,8 @@ public class GishFilePickerActivity extends Activity {
             List<FItem> listItemsDirs = new ArrayList<FItem>();
             List<FItem> listItemsFiles = new ArrayList<FItem>();
 
-            while (listFiles == null) {
-                String parent = s_startPath.getParent();
-                if (parent != null) {
-                    s_startPath = new File(parent);
-                } else {
-                    s_startPath = new File(Environment.getExternalStorageDirectory().toString());
-                }
-                listFiles = s_startPath.listFiles();
+            if (listFiles == null) {
+                return null;
             }
 
             for (File file : listFiles) {
@@ -163,7 +160,7 @@ public class GishFilePickerActivity extends Activity {
             Collections.sort(listItemsDirs);
             Collections.sort(listItemsFiles);
             listItemsDirs.addAll(listItemsFiles);
-            if(s_startPath.getPath().length() > 1) {
+            if (!s_startPath.equals(rootPath)) {
                 listItemsDirs.add(0, new FItem("..", getResources().getString(R.string.parent_dir), "",
                         s_startPath.getParent(), R.drawable.folder_up));
             }
@@ -172,6 +169,11 @@ public class GishFilePickerActivity extends Activity {
 
         @Override
         protected void onPostExecute(List<FItem> result) {
+            if (result == null) {
+                android.widget.Toast.makeText(GishFilePickerActivity.this,
+                        "Could not read the selected folder", android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
             adapter = new FArrayAdapter(GishFilePickerActivity.this, R.layout.gish_filepicker_row, result);
             delta = (ListView) findViewById(R.id.FileView);
             delta.setAdapter(adapter);

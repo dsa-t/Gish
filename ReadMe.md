@@ -17,39 +17,65 @@ This is my port of the Gish game to Android OS which uses SDL2, OpenAL and Ogg V
 
 ## Download
 
+You need a copy of the PC game's data files; they are not included in the APK.
+
 You can download APK-package for Android OS from the [releases](https://github.com/EXL/Gish/releases) section.
 
-## Build instructions
+### Android version requirements
 
-For example, GNU/Linux:
+Requires **Android 5.0 (API 21) or later**. The build targets
+**Android 16 (API 36)** and supports `armeabi-v7a`, `arm64-v8a`, `x86`,
+and `x86_64` architectures. The app has been confirmed working on **Android 17**.
 
-* Install the latest [Android SDK](https://developer.android.com/sdk/) and [Android NDK](https://developer.android.com/ndk/);
+## Build from source
 
-* Clone repository into deploy directory;
+<details>
+<summary>Build instructions</summary>
+
+### Requirements
+
+- JDK 17
+- Android SDK Command-line Tools
+- Android SDK Platform 36 and Build Tools 36.0.0
+- Android NDK 28.2.13676358
+
+Install the Android SDK packages with `sdkmanager` (included in the Command-line
+Tools), and accept the Android SDK licenses. Set `ANDROID_HOME` to your SDK
+installation directory before building. For example, on Linux:
 
 ```sh
-cd ~/Deploy/
-git clone https://github.com/EXL/Gish GishAndroid
+export ANDROID_HOME="$HOME/Android/Sdk"
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+  "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
 ```
 
-* Build the APK-package into deploy directory with Gradle building script;
+### Build the APKs
+
+Clone the repository and build from its directory:
 
 ```sh
-cd ~/Deploy/GishAndroid/
-ANDROID_HOME="/opt/android-sdk/" ./gradlew assembleDebug
+git clone https://github.com/EXL/Gish
+cd Gish
+./gradlew assembleDebug assembleRelease
 ```
 
-* Install Gish APK-package on your Android device via adb;
+On Windows, run `gradlew.bat assembleDebug assembleRelease` instead.
+
+The APKs are created here:
+
+- Debug: `gish/build/outputs/apk/debug/gish-debug.apk`
+- Release: `gish/build/outputs/apk/release/gish-release.apk`
+
+The local release APK is unsigned unless you configure signing; see
+`gish/build.gradle`. To install the debug build on a connected device with USB
+debugging enabled, run:
 
 ```sh
-cd ~/Deploy/GishAndroid/
-/opt/android-sdk/platform-tools/adb install -r gish/build/outputs/apk/gish-debug.apk
+adb install -r gish/build/outputs/apk/debug/gish-debug.apk
 ```
-* Copy the purchased Gish game files to the Android device, read some info [here](assets_full/ReadMe-GishData.md);
 
-* Run and enjoy!
-
-You can also open this project in Android Studio IDE and build the APK-package by using this program.
+</details>
 
 ## More information
 
