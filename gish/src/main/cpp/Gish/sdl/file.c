@@ -141,6 +141,10 @@ void listfiles(char *filespec,char filelist[1024][32],int directories)
       }
     }
 
+#ifdef ANDROID_NDK
+  count=gish_listfiles(filespec,filelist,count,directories);
+#endif
+
   filelist[count][0]=0;
 
   closedir(dfd);

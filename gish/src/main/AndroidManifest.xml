@@ -59,12 +59,6 @@
             </intent-filter>
             -->
         </activity>
-
-        <activity android:name="GishFilePickerActivity"
-            android:exported="false"
-            android:label="@string/gish_data"
-            android:configChanges="keyboard|keyboardHidden|orientation" >
-        </activity>
     </application>
 
 </manifest> 

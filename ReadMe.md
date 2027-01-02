@@ -35,15 +35,15 @@ Requires **Android 5.0 (API 21) or later**. The build targets **Android 16 (API 
 2. If prompted, allow your Files app or browser to install apps, then retry.
 3. Open **Gish**.
 
-### 3. Import the game files
+### 3. Select the game files
 
-1. Copy your extracted Gish game folder to a folder on your device, such as Downloads.
-   For Steam, find it in the game's **Properties → Installed Files → Browse**.
-2. In Gish, tap **Import game files** and select the folder containing
-   `texture/face.tga`.
-3. Tap **Use this folder**, wait for the import to finish, then tap **Run Gish!**
+1. Copy your Gish game folder, or a ZIP file of it, to your device, such as into Downloads.
+   For Steam, find the folder in the game's **Properties → Installed Files → Browse**.
+2. In Gish, tap **Select game files**, choose **Folder** or **ZIP file**, and select
+   the folder containing `texture/face.tga` or the ZIP file.
+3. Tap **Run Gish!**
 
-The app copies the files into its own storage, so make sure you have enough free space. See [game data information](assets_full/ReadMe-GishData.md) for supported game data versions.
+The app reads the files where they are, so keep them there; it remembers your selection. Saves and recordings are stored separately in the app's own storage. See [game data information](assets_full/ReadMe-GishData.md) for supported game data versions.
 
 ## Build from source
 

@@ -26,6 +26,7 @@ LOCAL_C_INCLUDES := $(LOCAL_PATH)/$(SDL_PATH)/include \
 LOCAL_SRC_FILES := $(SDL_PATH)/src/main/android/SDL_android_main.c \
     main.c \
     android/a_utils.c \
+    android/gish_fs.c \
     video/text.c \
     video/texture.c \
     video/opengl.c \
@@ -114,6 +115,7 @@ LOCAL_C_INCLUDES := $(LOCAL_PATH)/$(SDL_PATH)/include \
 LOCAL_SRC_FILES := $(SDL_PATH)/src/main/android/SDL_android_main.c \
     main.c \
     android/a_utils.c \
+    android/gish_fs.c \
     video/text.c \
     video/texture.c \
     video/opengl.c \
