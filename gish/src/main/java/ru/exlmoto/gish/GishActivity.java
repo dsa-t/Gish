@@ -37,6 +37,8 @@ import android.widget.LinearLayout.LayoutParams;
 
 import org.libsdl.app.SDLActivity;
 
+import java.io.IOException;
+
 import ru.exlmoto.gish.GishLauncherActivity.GishSettings;
 
 /**
@@ -93,6 +95,14 @@ public class GishActivity extends SDLActivity {
     @SuppressWarnings("deprecation")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if (GishData.isUri(GishSettings.gishDataSavedPath)) {
+            try {
+                GishSettings.gishDataSavedPath =
+                        GishData.mount(this, Uri.parse(GishSettings.gishDataSavedPath));
+            } catch (IOException | RuntimeException e) {
+                throw new IllegalStateException("Cannot open the game data", e);
+            }
+        }
         super.onCreate(savedInstanceState);
         m_GishActivity = this;
 

@@ -17,6 +17,7 @@
   #define TO_DEBUG_LOG(...) LOGI(__VA_ARGS__)
 
   extern char *gishDataPath;
+  #include "android/gish_fs.h"
  #endif
 #endif
 

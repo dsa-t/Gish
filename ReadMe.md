@@ -27,6 +27,16 @@ Requires **Android 5.0 (API 21) or later**. The build targets
 **Android 16 (API 36)** and supports `armeabi-v7a`, `arm64-v8a`, `x86`,
 and `x86_64` architectures. The app has been confirmed working on **Android 17**.
 
+### Select the game files
+
+1. Copy your Gish game folder, or a ZIP file of it, to your device, such as into Downloads.
+   For Steam, find the folder in the game's **Properties → Installed Files → Browse**.
+2. In Gish, tap **Select game files**, choose **Folder** or **ZIP file**, and select
+   the folder containing `texture/face.tga` or the ZIP file.
+3. Tap **Run Gish!**
+
+The app reads the files where they are, so keep them there; it remembers your selection. Saves and recordings are stored separately in the app's own storage. See [game data information](assets_full/ReadMe-GishData.md) for supported game data versions.
+
 ## Build from source
 
 <details>
