@@ -9,9 +9,16 @@
     <string name="icon">Иконка</string>
     <string name="cover_string">Обложка Gish</string>
     <string name="button_run">Запустить Gish!</string>
-    <string name="button_browse">Обзор...</string>
-    <string name="label_path">Путь до каталога с файлами игры Gish:</string>
-    <string name="editText_hint">Выберите каталог игры Gish с помощью кнопки \"Обзор...\"</string>
+    <string name="button_browse">Выбрать файлы игры...</string>
+    <string-array name="data_sources">
+        <item>Папка</item>
+        <item>ZIP-архив</item>
+    </string-array>
+    <string name="label_path">Папка или ZIP-архив с файлами игры:</string>
+    <string name="editText_hint">Выберите папку или ZIP-архив Gish с помощью кнопки выбора</string>
+    <string name="data_failed">Не удалось открыть файлы игры</string>
+    <string name="data_missing">Файл texture/face.tga не найден.</string>
+    <string name="data_no_picker">На устройстве нет системного выбора файлов.</string>
     <string name="label_settings">Общие настройки</string>
     <string name="music">Музыка</string>
     <string name="sound">Звук</string>
@@ -50,7 +57,7 @@
     <string name="gish_data">Выберите каталог Gish:</string>
     <string name="zoom">Масштаб:</string>
     <string name="zoom_default">10.0</string>
-    <string name="data_path_c">Выбран каталог с файлами игры Gish!</string>
+    <string name="data_path_c">Файлы игры выбраны.</string>
     <string name="data_path_wrong">Ошибка запуска! Проверьте каталог с файлами Gish!</string>
     <string name="reset_game">Все настройки игры и профиль были сброшены!</string>
 </resources>

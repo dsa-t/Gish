@@ -25,13 +25,17 @@
 package ru.exlmoto.gish;
 
 import java.io.File;
+import java.io.IOException;
 
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.UriPermission;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -48,7 +52,8 @@ import android.widget.Toast;
 
 public class GishLauncherActivity extends Activity {
 
-    private static final int AC_FILE_PICKER_CODE = 1;
+    private static final int PICK_FOLDER = 1;
+    private static final int PICK_ZIP = 2;
 
     private static final int DIALOG_WRONG_HAPTIC = 0;
     private static final int DIALOG_WRONG_ZOOM = 1;
@@ -264,9 +269,7 @@ public class GishLauncherActivity extends Activity {
                 if (testAllRanges()) {
                     writeSettings();
 
-                    // Attempt to read the random data file
-                    File readMeFile = new File(GishSettings.gishDataSavedPath + "texture/face.tga");
-                    if (readMeFile.exists() && readMeFile.isFile()) {
+                    if (hasGameData()) {
                         Intent intent = new Intent(gishLauncherActivity, GishActivity.class);
                         startActivity(intent);
                     } else {
@@ -282,7 +285,7 @@ public class GishLauncherActivity extends Activity {
             @Override
             public void onClick(View v) {
                 writeSettings();
-                runFilePicker();
+                chooseGameData();
             }
         });
 
@@ -369,6 +372,8 @@ public class GishLauncherActivity extends Activity {
         GishSettings.gishDataSavedPath = "";
         GishSettings.zoom = 10.0f;
 
+        GishData.keepAccess(getContentResolver(), Uri.EMPTY);
+
         fillWidgetsBySettings();
 
         showToast(R.string.reset_game, Toast.LENGTH_SHORT);
@@ -380,28 +385,79 @@ public class GishLauncherActivity extends Activity {
                 length).show();
     }
 
-    private void runFilePicker() {
-        Intent intent = new Intent(this, GishFilePickerActivity.class);
-        startActivityForResult(intent, AC_FILE_PICKER_CODE);
+    private boolean hasGameData() {
+        String path = GishSettings.gishDataSavedPath;
+        if (!GishData.isUri(path)) {
+            return new File(path + "texture/face.tga").isFile();
+        }
+        try {
+            GishData.check(this, Uri.parse(path));
+            return true;
+        } catch (IOException | RuntimeException e) {
+            GishActivity.toDebugLog("Cannot open game data: " + e);
+            return false;
+        }
+    }
+
+    private void chooseGameData() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.button_browse)
+                .setItems(R.array.data_sources,
+                        (dialog, which) -> pickGameData(which == 0 ? PICK_FOLDER : PICK_ZIP))
+                .show();
+    }
+
+    private void pickGameData(int requestCode) {
+        Intent intent;
+        if (requestCode == PICK_FOLDER) {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        } else {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                    "application/zip", "application/x-zip-compressed", "application/octet-stream"
+            });
+        }
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, requestCode);
+        } catch (ActivityNotFoundException e) {
+            showToast(R.string.data_no_picker, Toast.LENGTH_LONG);
+        }
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (data == null) {
+        if ((requestCode != PICK_FOLDER && requestCode != PICK_ZIP)
+                || resultCode != RESULT_OK || data == null || data.getData() == null) {
             return;
         }
-        switch (requestCode) {
-        case AC_FILE_PICKER_CODE:
-            if (resultCode == RESULT_OK) {
-                GishSettings.gishDataSavedPath = data.getStringExtra("GishPath");
-                editTextDataPath.setText(GishSettings.gishDataSavedPath);
-                writeSettings();
-                showToast(R.string.data_path_c, Toast.LENGTH_SHORT);
+        Uri uri = data.getData();
+        boolean wasPersisted = false;
+        try {
+            for (UriPermission permission : getContentResolver().getPersistedUriPermissions()) {
+                wasPersisted |= permission.getUri().equals(uri);
             }
-            break;
-        default:
-            break;
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            GishData.check(this, uri);
+        } catch (IOException | RuntimeException e) {
+            if (!wasPersisted) {
+                GishData.releaseAccess(getContentResolver(), uri);
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.data_failed)
+                    .setMessage(e.getMessage())
+                    .setPositiveButton(R.string.button_ok, null)
+                    .show();
+            return;
         }
+        GishData.keepAccess(getContentResolver(), uri);
+        GishSettings.gishDataSavedPath = uri.toString();
+        editTextDataPath.setText(GishSettings.gishDataSavedPath);
+        mSharedPreferences.edit().putString("dataSavedPath", GishSettings.gishDataSavedPath).commit();
+        showToast(R.string.data_path_c, Toast.LENGTH_SHORT);
     }
 
     @Override

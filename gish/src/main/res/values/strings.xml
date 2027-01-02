@@ -9,9 +9,16 @@
     <string name="icon">Icon</string>
     <string name="cover_string">Gish Cover Art</string>
     <string name="button_run">Run Gish!</string>
-    <string name="button_browse">Browse files...</string>
-    <string name="label_path">Path to the folder w/ cache of game data:</string>
-    <string name="editText_hint">Please select folder by \"Browse files...\" button</string>
+    <string name="button_browse">Select game files...</string>
+    <string-array name="data_sources">
+        <item>Folder</item>
+        <item>ZIP file</item>
+    </string-array>
+    <string name="label_path">Game data folder or ZIP file:</string>
+    <string name="editText_hint">Use \"Select game files...\" to choose your Gish folder or ZIP file</string>
+    <string name="data_failed">Cannot use these game files</string>
+    <string name="data_missing">texture/face.tga was not found.</string>
+    <string name="data_no_picker">No system file picker is available on this device.</string>
     <string name="label_settings">General Settings</string>
     <string name="music">Music</string>
     <string name="sound">Sound</string>
@@ -50,7 +57,7 @@
     <string name="gish_data">Please choose Gish folder:</string>
     <string name="zoom">Zoom scale:</string>
     <string name="zoom_default">10.0</string>
-    <string name="data_path_c">Directory with Gish data files is chosen!</string>
+    <string name="data_path_c">Game files selected.</string>
     <string name="data_path_wrong">Error! Please check the Gish directory!</string>
     <string name="reset_game">Settings and profile have been reset!</string>
 </resources>
